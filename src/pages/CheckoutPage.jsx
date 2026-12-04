@@ -13,8 +13,8 @@ import {
 } from 'lucide-react'
 import api from '../lib/api'
 import { formatRupiah, getErrorMessage } from '../lib/format'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/authContext'
+import { useCart } from '../context/cartContext'
 
 export default function CheckoutPage() {
   const navigate = useNavigate()

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CheckSquare,
@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import api from '../lib/api'
 import BrandLogo from '../components/BrandLogo'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Dashboard Ringkasan', icon: LayoutDashboard, end: true },
@@ -36,21 +36,25 @@ export default function AdminLayout() {
 
   const brandName = publicSettings?.brand_name || 'AwanBase'
 
-  const loadBadgeCount = useCallback(async () => {
-    try {
-      const res = await api.get('/admin/dashboard')
-      setWaitingCount(Number(res.data?.metrics?.waiting_verification_count || 0))
-    } catch {
-      // ignore
-    }
-  }, [])
-
   useEffect(() => {
-    loadBadgeCount()
-    const handleRefresh = () => loadBadgeCount()
-    window.addEventListener('awanbase:verifications-updated', handleRefresh)
-    return () => window.removeEventListener('awanbase:verifications-updated', handleRefresh)
-  }, [loadBadgeCount, location.pathname])
+    let active = true
+    const fetchBadgeCount = () => {
+      api
+        .get('/admin/dashboard')
+        .then((res) => {
+          if (active) setWaitingCount(Number(res.data?.metrics?.waiting_verification_count || 0))
+        })
+        .catch(() => {
+          // ignore
+        })
+    }
+    fetchBadgeCount()
+    window.addEventListener('awanbase:verifications-updated', fetchBadgeCount)
+    return () => {
+      active = false
+      window.removeEventListener('awanbase:verifications-updated', fetchBadgeCount)
+    }
+  }, [location.pathname])
 
   const handleLogout = async () => {
     await logout()

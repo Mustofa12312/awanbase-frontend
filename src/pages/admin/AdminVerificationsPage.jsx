@@ -22,25 +22,40 @@ export default function AdminVerificationsPage() {
   const [rejectReason, setRejectReason] = useState('')
   const [proofPreviewUrl, setProofPreviewUrl] = useState('')
 
-  const loadInvoices = useCallback(async () => {
-    setLoading(true)
+  const fetchInvoices = useCallback(() => {
+    return api.get('/admin/verifications', {
+      params: {
+        status: statusFilter,
+        ...(search.trim() ? { search: search.trim() } : {}),
+      },
+    })
+  }, [statusFilter, search])
+
+  const loadInvoices = async () => {
     try {
-      const res = await api.get('/admin/verifications', {
-        params: {
-          status: statusFilter,
-          ...(search.trim() ? { search: search.trim() } : {}),
-        },
-      })
+      const res = await fetchInvoices()
       setInvoices(res.data.invoices || [])
       setCounts(res.data.counts || {})
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, search])
+  }
 
   useEffect(() => {
-    loadInvoices()
-  }, [loadInvoices])
+    let active = true
+    fetchInvoices()
+      .then((res) => {
+        if (!active) return
+        setInvoices(res.data.invoices || [])
+        setCounts(res.data.counts || {})
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [fetchInvoices])
 
   const openApproveModal = async (inv) => {
     setActionError('')

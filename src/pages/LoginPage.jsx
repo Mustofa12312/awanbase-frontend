@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Cloud, Eye, EyeOff, LogIn } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import { getErrorMessage } from '../lib/format'
 
 export default function LoginPage() {

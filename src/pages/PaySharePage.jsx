@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Loader2, User } from 'lucide-react'
 import api, { downloadAuthorizedPdf } from '../lib/api'
 import { getErrorMessage } from '../lib/format'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import QrisCard from '../components/QrisCard'
 
 export default function PaySharePage() {

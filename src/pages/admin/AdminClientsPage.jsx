@@ -25,21 +25,34 @@ export default function AdminClientsPage() {
   const [modalError, setModalError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const loadClients = useCallback(async () => {
-    setLoading(true)
+  const fetchClients = useCallback(() => {
+    return api.get('/admin/clients', {
+      params: search.trim() ? { search: search.trim() } : {},
+    })
+  }, [search])
+
+  const loadClients = async () => {
     try {
-      const res = await api.get('/admin/clients', {
-        params: search.trim() ? { search: search.trim() } : {},
-      })
+      const res = await fetchClients()
       setClients(res.data.clients || [])
     } finally {
       setLoading(false)
     }
-  }, [search])
+  }
 
   useEffect(() => {
-    loadClients()
-  }, [loadClients])
+    let active = true
+    fetchClients()
+      .then((res) => {
+        if (active) setClients(res.data.clients || [])
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [fetchClients])
 
   const openCreateModal = () => {
     setModalError('')

@@ -38,26 +38,39 @@ export default function AdminServicesPage() {
   const [sendingWa, setSendingWa] = useState(false)
   const [copiedWa, setCopiedWa] = useState(false)
 
-  const loadServices = useCallback(async () => {
-    setLoading(true)
+  const fetchServices = useCallback(() => {
+    return api.get('/admin/services', {
+      params: {
+        status: statusFilter,
+        type: typeFilter,
+        ...(userIdFilter ? { user_id: userIdFilter } : {}),
+        ...(search.trim() ? { search: search.trim() } : {}),
+      },
+    })
+  }, [statusFilter, typeFilter, userIdFilter, search])
+
+  const loadServices = async () => {
     try {
-      const res = await api.get('/admin/services', {
-        params: {
-          status: statusFilter,
-          type: typeFilter,
-          ...(userIdFilter ? { user_id: userIdFilter } : {}),
-          ...(search.trim() ? { search: search.trim() } : {}),
-        },
-      })
+      const res = await fetchServices()
       setServices(res.data.services || [])
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, typeFilter, userIdFilter, search])
+  }
 
   useEffect(() => {
-    loadServices()
-  }, [loadServices])
+    let active = true
+    fetchServices()
+      .then((res) => {
+        if (active) setServices(res.data.services || [])
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [fetchServices])
 
   const openEdit = (svc) => {
     setEditError('')

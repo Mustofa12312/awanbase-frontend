@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import api, { downloadAuthorizedPdf } from '../../lib/api'
 import { getErrorMessage } from '../../lib/format'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authContext'
 import QrisCard from '../../components/QrisCard'
 
 export default function ClientInvoiceDetailPage() {
@@ -13,21 +13,25 @@ export default function ClientInvoiceDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const loadInvoice = useCallback(async () => {
-    try {
-      const res = await api.get(`/client/invoices/${id}`)
-      setInvoice(res.data.invoice)
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err, 'Tagihan tidak dapat diakses.'))
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let active = true
+    api
+      .get(`/client/invoices/${id}`)
+      .then((res) => {
+        if (!active) return
+        setInvoice(res.data.invoice)
+        setError('')
+      })
+      .catch((err) => {
+        if (active) setError(getErrorMessage(err, 'Tagihan tidak dapat diakses.'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [id])
-
-  useEffect(() => {
-    loadInvoice()
-  }, [loadInvoice])
 
   const handleConfirm = async (formData) => {
     const res = await api.post(`/client/invoices/${id}/confirm`, formData, {

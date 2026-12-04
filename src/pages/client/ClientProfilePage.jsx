@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CheckCircle2, KeyRound, Save } from 'lucide-react'
 import api from '../../lib/api'
 import { getErrorMessage } from '../../lib/format'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authContext'
 
 export default function ClientProfilePage() {
   const { user, updateStoredUser } = useAuth()

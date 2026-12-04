@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
-import { Cloud, LayoutDashboard, Menu, MessageCircle, ShoppingBag, X } from 'lucide-react'
+import { LayoutDashboard, Menu, MessageCircle, ShoppingBag, X } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/authContext'
+import { useCart } from '../context/cartContext'
 import { buildWhatsappUrl } from '../lib/format'
 
 const CURRENT_YEAR = new Date().getFullYear()

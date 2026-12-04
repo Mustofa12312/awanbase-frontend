@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Calendar, Clock, FileText, Globe, Loader2, QrCode, RefreshCw, Search, Server } from 'lucide-react'
 import api from '../../lib/api'
@@ -16,20 +16,21 @@ export default function ClientServicesPage() {
   const [renewLoading, setRenewLoading] = useState(false)
   const [renewError, setRenewError] = useState('')
 
-  const loadServices = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = filter !== 'all' ? { status: filter } : {}
-      const res = await api.get('/client/services', { params })
-      setServices(res.data.services || [])
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let active = true
+    const params = filter !== 'all' ? { status: filter } : {}
+    api
+      .get('/client/services', { params })
+      .then((res) => {
+        if (active) setServices(res.data.services || [])
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [filter])
-
-  useEffect(() => {
-    loadServices()
-  }, [loadServices])
 
   const handleRenewSubmit = async (e) => {
     e.preventDefault()

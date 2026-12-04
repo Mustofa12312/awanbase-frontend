@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import { buildWhatsappUrl } from '../lib/format'
 
 const NAV_ITEMS = [

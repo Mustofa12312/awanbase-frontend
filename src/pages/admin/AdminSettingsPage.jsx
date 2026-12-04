@@ -3,7 +3,7 @@ import { CheckCircle2, Loader2, Mail, QrCode, Save, Send, ShieldAlert } from 'lu
 import api from '../../lib/api'
 import BrandLogoField from '../../components/BrandLogoField'
 import { getErrorMessage } from '../../lib/format'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authContext'
 
 export default function AdminSettingsPage() {
   const { user, refreshPublicSettings } = useAuth()

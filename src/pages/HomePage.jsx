@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import api from '../lib/api'
 import { formatDate, formatRupiah, getErrorMessage } from '../lib/format'
-import { useCart } from '../context/CartContext'
+import { useCart } from '../context/cartContext'
 
 export default function HomePage() {
   const navigate = useNavigate()

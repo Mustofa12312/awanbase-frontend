@@ -30,20 +30,36 @@ export default function AdminCatalogPage() {
   const [modalError, setModalError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const loadCatalog = useCallback(async () => {
-    setLoading(true)
+  const fetchCatalog = useCallback(
+    () => Promise.all([api.get('/admin/hosting-plans'), api.get('/admin/tlds')]),
+    []
+  )
+
+  const loadCatalog = async () => {
     try {
-      const [pRes, tRes] = await Promise.all([api.get('/admin/hosting-plans'), api.get('/admin/tlds')])
+      const [pRes, tRes] = await fetchCatalog()
       setPlans(pRes.data.plans || [])
       setTlds(tRes.data.tlds || [])
     } finally {
       setLoading(false)
     }
-  }, [])
+  }
 
   useEffect(() => {
-    loadCatalog()
-  }, [loadCatalog])
+    let active = true
+    fetchCatalog()
+      .then(([pRes, tRes]) => {
+        if (!active) return
+        setPlans(pRes.data.plans || [])
+        setTlds(tRes.data.tlds || [])
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [fetchCatalog])
 
   const showSuccess = (text) => {
     setBanner({ type: 'success', text })

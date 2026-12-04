@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import api from '../lib/api'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import BrandLogo from './BrandLogo'
 
 export default function BrandLogoField({ logoUrl, brandName, onChange }) {
