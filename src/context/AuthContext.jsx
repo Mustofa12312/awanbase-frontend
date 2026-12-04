@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api from '../lib/api'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './authContext'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -58,16 +57,51 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    refreshPublicSettings()
-    refreshUser()
+    let active = true
+
+    api
+      .get('/public/settings')
+      .then((res) => {
+        if (active && res.data?.settings) {
+          setPublicSettings((prev) => ({ ...prev, ...res.data.settings }))
+        }
+      })
+      .catch(() => {
+        // keep sensible defaults
+      })
+
+    const activeToken = localStorage.getItem('awanbase_token')
+    if (activeToken) {
+      api
+        .get('/auth/me')
+        .then((res) => {
+          if (!active) return
+          const nextUser = res.data.user
+          setUser(nextUser)
+          localStorage.setItem('awanbase_user', JSON.stringify(nextUser))
+        })
+        .catch(() => {
+          if (!active) return
+          localStorage.removeItem('awanbase_token')
+          localStorage.removeItem('awanbase_user')
+          setToken(null)
+          setUser(null)
+        })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
+    }
 
     const handleUnauthorized = () => {
       setToken(null)
       setUser(null)
     }
     window.addEventListener('awanbase:unauthorized', handleUnauthorized)
-    return () => window.removeEventListener('awanbase:unauthorized', handleUnauthorized)
-  }, [refreshPublicSettings, refreshUser])
+    return () => {
+      active = false
+      window.removeEventListener('awanbase:unauthorized', handleUnauthorized)
+    }
+  }, [])
 
   const persistSession = (nextToken, nextUser) => {
     localStorage.setItem('awanbase_token', nextToken)
@@ -124,10 +158,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
-  return ctx
 }

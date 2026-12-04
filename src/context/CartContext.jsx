@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-
-const CartContext = createContext(null)
+import { useEffect, useState } from 'react'
+import { CartContext } from './cartContext'
 
 const STORAGE_KEY = 'awanbase_cart'
 
@@ -71,10 +70,4 @@ export function CartProvider({ children }) {
       {children}
     </CartContext.Provider>
   )
-}
-
-export function useCart() {
-  const ctx = useContext(CartContext)
-  if (!ctx) throw new Error('useCart must be used inside CartProvider')
-  return ctx
 }
