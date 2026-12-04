@@ -26,7 +26,7 @@ export default function PaySharePage() {
   }, [shareToken])
 
   useEffect(() => {
-    loadInvoice()
+    void Promise.resolve().then(loadInvoice)
   }, [loadInvoice])
 
   const handleConfirm = async (formData) => {

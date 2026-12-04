@@ -78,7 +78,7 @@ export default function AdminOrdersPage() {
   }, [])
 
   useEffect(() => {
-    loadAll()
+    void Promise.resolve().then(loadAll)
   }, [loadAll])
 
   const selectedTld = tlds.find((t) => Number(t.id) === Number(form.domain_tld_id))
