@@ -12,6 +12,8 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const PaySharePage = lazy(() => import('./pages/PaySharePage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 
 const ClientDashboardPage = lazy(() => import('./pages/client/ClientDashboardPage'))
 const ClientServicesPage = lazy(() => import('./pages/client/ClientServicesPage'))
@@ -71,6 +73,8 @@ export default function App() {
                 <Route path="/pay/:shareToken" element={<PaySharePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
               </Route>
 
               {/* Client Area */}

@@ -41,6 +41,11 @@ export default function ClientInvoiceDetailPage() {
     downloadAuthorizedPdf(`/client/invoices/${invoice.id}/pdf`, `Invoice-${invoice.invoice_number}.pdf`)
   }
 
+  const handleCancelInvoice = async () => {
+    const res = await api.post(`/client/invoices/${id}/cancel`)
+    setInvoice(res.data.invoice)
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -74,6 +79,7 @@ export default function ClientInvoiceDetailPage() {
         brandName={publicSettings?.brand_name || 'AwanBase'}
         onSubmitConfirmation={handleConfirm}
         onDownloadPdf={handleDownloadPdf}
+        onCancelInvoice={handleCancelInvoice}
       />
     </div>
   )

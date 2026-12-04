@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { Cloud, LayoutDashboard, Menu, MessageCircle, ShoppingBag, X } from 'lucide-react'
+import BrandLogo from '../components/BrandLogo'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { buildWhatsappUrl } from '../lib/format'
@@ -29,9 +30,7 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-              <Cloud className="h-5 w-5" />
-            </div>
+            <BrandLogo logoUrl={publicSettings?.brand_logo_url} brandName={brandName} />
             <div>
               <span className="text-lg font-extrabold tracking-tight text-slate-900">{brandName}</span>
               <span className="hidden text-[11px] font-medium text-slate-500 sm:block">

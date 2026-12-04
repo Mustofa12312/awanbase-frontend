@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, Check, CheckCircle2, Copy, Loader2, MessageCircle, Plus, Search, UserPlus, X, XCircle } from 'lucide-react'
-import api from '../../lib/api'
+import { AlertCircle, Check, CheckCircle2, Copy, FileText, Loader2, MessageCircle, Plus, Search, UserPlus, X, XCircle } from 'lucide-react'
+import api, { downloadAuthorizedPdf } from '../../lib/api'
 import { buildWhatsappUrl, formatDateTime, formatRupiah, getErrorMessage } from '../../lib/format'
 import StatusBadge from '../../components/StatusBadge'
 
@@ -497,6 +497,20 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          {inv.status === 'paid' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadAuthorizedPdf(
+                                  `/admin/invoices/${inv.id}/pdf`,
+                                  `Invoice-${inv.invoice_number}.pdf`
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <FileText className="h-3 w-3" /> PDF
+                            </button>
+                          )}
                           {link && (
                             <button
                               type="button"

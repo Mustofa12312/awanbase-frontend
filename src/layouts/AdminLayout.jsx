@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CheckSquare,
-  Cloud,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -15,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import api from '../lib/api'
+import BrandLogo from '../components/BrandLogo'
 import { useAuth } from '../context/AuthContext'
 
 const ADMIN_NAV = [
@@ -66,9 +66,11 @@ export default function AdminLayout() {
       >
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <Cloud className="h-5 w-5" />
-            </div>
+            <BrandLogo
+              logoUrl={publicSettings?.brand_logo_url}
+              brandName={brandName}
+              fallbackClassName="shadow-none"
+            />
             <div>
               <span className="text-base font-extrabold text-white">{brandName}</span>
               <span className="block text-[11px] font-semibold text-blue-300">Admin Developer Panel</span>

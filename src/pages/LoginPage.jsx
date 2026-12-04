@@ -63,7 +63,12 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-700">Password</label>
+              <Link to="/forgot-password" className="text-xs font-semibold text-blue-600 hover:underline">
+                Lupa kata sandi?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}

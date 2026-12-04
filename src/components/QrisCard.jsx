@@ -14,6 +14,7 @@ import {
   Smartphone,
   Trash2,
   Upload,
+  XCircle,
 } from 'lucide-react'
 import { formatDateTime, formatRupiah, getErrorMessage, splitUniqueCode } from '../lib/format'
 import StatusBadge from './StatusBadge'
@@ -50,6 +51,7 @@ export default function QrisCard({
   brandName = 'AwanBase',
   onSubmitConfirmation,
   onDownloadPdf,
+  onCancelInvoice,
 }) {
   const qrCanvasWrapRef = useRef(null)
   const countdown = useCountdown(invoice?.due_at)
@@ -65,16 +67,23 @@ export default function QrisCard({
   const [proofPreviewUrl, setProofPreviewUrl] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState('')
+
+  const selectProofFile = (file) => {
+    setProofPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return file ? URL.createObjectURL(file) : ''
+    })
+    setProofFile(file || null)
+  }
 
   useEffect(() => {
-    if (!proofFile) {
-      setProofPreviewUrl('')
-      return
+    return () => {
+      if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl)
     }
-    const url = URL.createObjectURL(proofFile)
-    setProofPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [proofFile])
+  }, [proofPreviewUrl])
 
   if (!invoice) return null
 
@@ -185,11 +194,25 @@ export default function QrisCard({
 
       await onSubmitConfirmation(formData)
       setShowConfirmForm(false)
-      setProofFile(null)
+      selectProofFile(null)
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Gagal mengirim konfirmasi pembayaran.'))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleConfirmCancel = async () => {
+    if (!onCancelInvoice) return
+    setCancelError('')
+    setCancelling(true)
+    try {
+      await onCancelInvoice()
+      setConfirmingCancel(false)
+    } catch (err) {
+      setCancelError(getErrorMessage(err, 'Gagal membatalkan tagihan.'))
+    } finally {
+      setCancelling(false)
     }
   }
 
@@ -456,7 +479,7 @@ export default function QrisCard({
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                    onChange={(e) => selectProofFile(e.target.files?.[0] || null)}
                   />
                 </label>
               ) : (
@@ -476,7 +499,7 @@ export default function QrisCard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setProofFile(null)}
+                    onClick={() => selectProofFile(null)}
                     className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Hapus
@@ -580,6 +603,54 @@ export default function QrisCard({
             </div>
           </div>
         </div>
+
+        {/* Client Self-Cancel Action */}
+        {canConfirm && onCancelInvoice && (
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            {cancelError && (
+              <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {cancelError}
+              </div>
+            )}
+
+            {!confirmingCancel ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-rose-600"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  Batalkan Pesanan Ini
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900">
+                <p className="font-medium">
+                  Yakin ingin membatalkan tagihan ini? Layanan domain/hosting pada pesanan ini ikut dibatalkan.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => setConfirmingCancel(false)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    Kembali
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={handleConfirmCancel}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    {cancelling ? 'Membatalkan...' : 'Ya, Batalkan Tagihan'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

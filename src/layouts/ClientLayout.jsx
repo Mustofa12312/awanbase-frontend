@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
-  Cloud,
   FileText,
   Globe,
   LayoutDashboard,
@@ -13,6 +12,7 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react'
+import BrandLogo from '../components/BrandLogo'
 import { useAuth } from '../context/AuthContext'
 import { buildWhatsappUrl } from '../lib/format'
 
@@ -49,9 +49,7 @@ export default function ClientLayout() {
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <Cloud className="h-5 w-5" />
-            </div>
+            <BrandLogo logoUrl={publicSettings?.brand_logo_url} brandName={brandName} />
             <div>
               <span className="text-base font-extrabold text-slate-900">{brandName}</span>
               <span className="block text-[11px] font-semibold text-blue-600">Client Area</span>

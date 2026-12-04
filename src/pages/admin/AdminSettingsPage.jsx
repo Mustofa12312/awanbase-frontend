@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, Mail, QrCode, Save, Send, ShieldAlert } from 'lucide-react'
 import api from '../../lib/api'
+import BrandLogoField from '../../components/BrandLogoField'
 import { getErrorMessage } from '../../lib/format'
 import { useAuth } from '../../context/AuthContext'
 
@@ -210,6 +211,11 @@ export default function AdminSettingsPage() {
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
             />
           </div>
+          <BrandLogoField
+            logoUrl={settings.brand_logo_url || ''}
+            brandName={settings.brand_name || ''}
+            onChange={(val) => setSettings({ ...settings, brand_logo_url: val })}
+          />
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">Alamat Kop Invoice PDF</label>
             <textarea
