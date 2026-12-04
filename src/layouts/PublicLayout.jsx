@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { buildWhatsappUrl } from '../lib/format'
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 export default function PublicLayout() {
   const { user, publicSettings, logout } = useAuth()
   const { itemCount } = useCart()
@@ -178,7 +180,7 @@ export default function PublicLayout() {
               <MessageCircle className="h-4 w-4" />
               Chat Tim {brandName}
             </a>
-            <span className="text-xs">© {new Date().getFullYear()} {brandName}. All rights reserved.</span>
+            <span className="text-xs">© {CURRENT_YEAR} {brandName}. All rights reserved.</span>
           </div>
         </div>
       </footer>

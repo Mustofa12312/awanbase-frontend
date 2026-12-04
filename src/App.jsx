@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -5,22 +6,34 @@ import { CartProvider } from './context/CartContext'
 import PublicLayout from './layouts/PublicLayout'
 import ClientLayout from './layouts/ClientLayout'
 import AdminLayout from './layouts/AdminLayout'
-import HomePage from './pages/HomePage'
-import CheckoutPage from './pages/CheckoutPage'
-import PaySharePage from './pages/PaySharePage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import ClientDashboardPage from './pages/client/ClientDashboardPage'
-import ClientServicesPage from './pages/client/ClientServicesPage'
-import ClientInvoicesPage from './pages/client/ClientInvoicesPage'
-import ClientInvoiceDetailPage from './pages/client/ClientInvoiceDetailPage'
-import ClientProfilePage from './pages/client/ClientProfilePage'
-import AdminDashboardPage from './pages/admin/AdminDashboardPage'
-import AdminVerificationsPage from './pages/admin/AdminVerificationsPage'
-import AdminOrdersPage from './pages/admin/AdminOrdersPage'
-import AdminServicesPage from './pages/admin/AdminServicesPage'
-import AdminCatalogPage from './pages/admin/AdminCatalogPage'
-import AdminSettingsPage from './pages/admin/AdminSettingsPage'
+
+const HomePage = lazy(() => import('./pages/HomePage'))
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
+const PaySharePage = lazy(() => import('./pages/PaySharePage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+
+const ClientDashboardPage = lazy(() => import('./pages/client/ClientDashboardPage'))
+const ClientServicesPage = lazy(() => import('./pages/client/ClientServicesPage'))
+const ClientInvoicesPage = lazy(() => import('./pages/client/ClientInvoicesPage'))
+const ClientInvoiceDetailPage = lazy(() => import('./pages/client/ClientInvoiceDetailPage'))
+const ClientProfilePage = lazy(() => import('./pages/client/ClientProfilePage'))
+
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
+const AdminVerificationsPage = lazy(() => import('./pages/admin/AdminVerificationsPage'))
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'))
+const AdminServicesPage = lazy(() => import('./pages/admin/AdminServicesPage'))
+const AdminClientsPage = lazy(() => import('./pages/admin/AdminClientsPage'))
+const AdminCatalogPage = lazy(() => import('./pages/admin/AdminCatalogPage'))
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+    </div>
+  )
+}
 
 function RequireAuth({ children, requiredRole }) {
   const { user, loading } = useAuth()
@@ -49,51 +62,54 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <Routes>
-            {/* Public Storefront */}
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/pay/:shareToken" element={<PaySharePage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-            </Route>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              {/* Public Storefront */}
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/pay/:shareToken" element={<PaySharePage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+              </Route>
 
-            {/* Client Area */}
-            <Route
-              path="/client"
-              element={
-                <RequireAuth>
-                  <ClientLayout />
-                </RequireAuth>
-              }
-            >
-              <Route index element={<ClientDashboardPage />} />
-              <Route path="services" element={<ClientServicesPage />} />
-              <Route path="invoices" element={<ClientInvoicesPage />} />
-              <Route path="invoices/:id" element={<ClientInvoiceDetailPage />} />
-              <Route path="profile" element={<ClientProfilePage />} />
-            </Route>
+              {/* Client Area */}
+              <Route
+                path="/client"
+                element={
+                  <RequireAuth>
+                    <ClientLayout />
+                  </RequireAuth>
+                }
+              >
+                <Route index element={<ClientDashboardPage />} />
+                <Route path="services" element={<ClientServicesPage />} />
+                <Route path="invoices" element={<ClientInvoicesPage />} />
+                <Route path="invoices/:id" element={<ClientInvoiceDetailPage />} />
+                <Route path="profile" element={<ClientProfilePage />} />
+              </Route>
 
-            {/* Admin Panel */}
-            <Route
-              path="/admin"
-              element={
-                <RequireAuth requiredRole="admin">
-                  <AdminLayout />
-                </RequireAuth>
-              }
-            >
-              <Route index element={<AdminDashboardPage />} />
-              <Route path="verifications" element={<AdminVerificationsPage />} />
-              <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="services" element={<AdminServicesPage />} />
-              <Route path="catalog" element={<AdminCatalogPage />} />
-              <Route path="settings" element={<AdminSettingsPage />} />
-            </Route>
+              {/* Admin Panel */}
+              <Route
+                path="/admin"
+                element={
+                  <RequireAuth requiredRole="admin">
+                    <AdminLayout />
+                  </RequireAuth>
+                }
+              >
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="verifications" element={<AdminVerificationsPage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="services" element={<AdminServicesPage />} />
+                <Route path="clients" element={<AdminClientsPage />} />
+                <Route path="catalog" element={<AdminCatalogPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

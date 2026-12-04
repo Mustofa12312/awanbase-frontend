@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, Check, CheckCircle2, Copy, Loader2, MessageCircle, Plus, Search, UserPlus, X, XCircle } from 'lucide-react'
 import api from '../../lib/api'
 import { buildWhatsappUrl, formatDateTime, formatRupiah, getErrorMessage } from '../../lib/format'
 import StatusBadge from '../../components/StatusBadge'
 
 export default function AdminOrdersPage() {
+  const [searchParams] = useSearchParams()
+  const initialUserId = searchParams.get('user_id') || ''
   const [invoices, setInvoices] = useState([])
   const [clients, setClients] = useState([])
   const [tlds, setTlds] = useState([])
@@ -15,13 +18,13 @@ export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [banner, setBanner] = useState({ type: '', text: '' })
 
-  const [showBuilder, setShowBuilder] = useState(false)
+  const [showBuilder, setShowBuilder] = useState(Boolean(initialUserId))
   const [showNewClient, setShowNewClient] = useState(false)
   const [createdInvoice, setCreatedInvoice] = useState(null)
   const [copiedLink, setCopiedLink] = useState(false)
 
   const [form, setForm] = useState({
-    user_id: '',
+    user_id: initialUserId,
     include_domain: true,
     domain_tld_id: '',
     sld: '',

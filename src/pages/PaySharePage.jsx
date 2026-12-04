@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Loader2, User } from 'lucide-react'
-import api from '../lib/api'
+import api, { downloadAuthorizedPdf } from '../lib/api'
 import { getErrorMessage } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import QrisCard from '../components/QrisCard'
@@ -34,6 +34,11 @@ export default function PaySharePage() {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     setInvoice(res.data.invoice)
+  }
+
+  const handleDownloadPdf = () => {
+    if (!invoice) return
+    downloadAuthorizedPdf(`/public/pay/${shareToken}/pdf`, `Invoice-${invoice.invoice_number}.pdf`)
   }
 
   if (loading) {
@@ -78,6 +83,7 @@ export default function PaySharePage() {
         invoice={invoice}
         brandName={publicSettings?.brand_name || 'AwanBase'}
         onSubmitConfirmation={handleConfirm}
+        onDownloadPdf={handleDownloadPdf}
       />
     </div>
   )

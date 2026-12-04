@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   BellRing,
@@ -18,6 +19,8 @@ import { formatDate, formatDateTime, formatRupiah, getErrorMessage } from '../..
 import StatusBadge from '../../components/StatusBadge'
 
 export default function AdminServicesPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const userIdFilter = searchParams.get('user_id') || ''
   const [services, setServices] = useState([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -42,6 +45,7 @@ export default function AdminServicesPage() {
         params: {
           status: statusFilter,
           type: typeFilter,
+          ...(userIdFilter ? { user_id: userIdFilter } : {}),
           ...(search.trim() ? { search: search.trim() } : {}),
         },
       })
@@ -49,7 +53,7 @@ export default function AdminServicesPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, typeFilter, search])
+  }, [statusFilter, typeFilter, userIdFilter, search])
 
   useEffect(() => {
     loadServices()
@@ -208,6 +212,19 @@ export default function AdminServicesPage() {
             <option value="domain">Domain Saja</option>
             <option value="hosting">Hosting Saja</option>
           </select>
+
+          {userIdFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                searchParams.delete('user_id')
+                setSearchParams(searchParams)
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700"
+            >
+              Filter Klien #{userIdFilter} <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="relative w-full sm:w-64">

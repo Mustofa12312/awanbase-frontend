@@ -1,24 +1,29 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Cloud, LogIn } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Cloud, Eye, EyeOff, LogIn } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../lib/format'
 
 export default function LoginPage() {
-  const { login, publicSettings } = useAuth()
+  const { user, login, publicSettings } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  if (user) {
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/client'} replace />
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const user = await login(email, password)
-      navigate(user.role === 'admin' ? '/admin' : '/client')
+      const loggedIn = await login(email, password)
+      navigate(loggedIn.role === 'admin' ? '/admin' : '/client')
     } catch (err) {
       setError(getErrorMessage(err, 'Email atau password salah.'))
     } finally {
@@ -59,13 +64,23 @@ export default function LoginPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 py-2.5 pr-10 pl-3.5 text-sm focus:border-blue-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label="Toggle password visibility"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <button
             type="submit"

@@ -11,6 +11,7 @@ import {
   Settings,
   ShoppingCart,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react'
 import api from '../lib/api'
@@ -21,6 +22,7 @@ const ADMIN_NAV = [
   { to: '/admin/verifications', label: 'Verifikasi Pembayaran', icon: CheckSquare, showBadge: true },
   { to: '/admin/orders', label: 'Pesanan & Direct Order', icon: ShoppingCart },
   { to: '/admin/services', label: 'Layanan & Pelanggan', icon: Globe },
+  { to: '/admin/clients', label: 'Daftar Pelanggan', icon: Users },
   { to: '/admin/catalog', label: 'Katalog Hosting & TLD', icon: Package },
   { to: '/admin/settings', label: 'Pengaturan Sistem', icon: Settings },
 ]
