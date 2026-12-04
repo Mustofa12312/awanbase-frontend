@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
+  Copy,
+  ExternalLink,
   Globe,
   Loader2,
   MessageCircle,
   Wallet,
+  X,
 } from 'lucide-react'
 import api from '../../lib/api'
 import { formatDate, formatRupiah, getErrorMessage } from '../../lib/format'
@@ -18,6 +22,9 @@ export default function AdminDashboardPage() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [sendingWaId, setSendingWaId] = useState(null)
+  const [waModal, setWaModal] = useState(null)
+  const [waError, setWaError] = useState('')
+  const [copiedWa, setCopiedWa] = useState(false)
 
   useEffect(() => {
     api
@@ -26,17 +33,30 @@ export default function AdminDashboardPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const handleQuickWhatsapp = async (serviceId) => {
-    setSendingWaId(serviceId)
+  const handleQuickWhatsapp = async (svc) => {
+    setSendingWaId(svc.id)
+    setWaError('')
+    setCopiedWa(false)
     try {
-      const res = await api.post(`/admin/services/${serviceId}/whatsapp-reminder`, {
+      const res = await api.post(`/admin/services/${svc.id}/whatsapp-reminder`, {
         create_renewal_invoice: true,
       })
-      window.open(res.data.whatsapp_url, '_blank', 'noopener,noreferrer')
+      setWaModal({ service: svc, result: res.data })
     } catch (err) {
-      alert(getErrorMessage(err, 'Gagal menyiapkan pesan WhatsApp.'))
+      setWaError(getErrorMessage(err, 'Gagal menyiapkan pesan WhatsApp.'))
     } finally {
       setSendingWaId(null)
+    }
+  }
+
+  const copyWaText = async () => {
+    if (!waModal?.result?.text) return
+    try {
+      await navigator.clipboard.writeText(waModal.result.text)
+      setCopiedWa(true)
+      setTimeout(() => setCopiedWa(false), 2000)
+    } catch {
+      // ignore
     }
   }
 
@@ -68,6 +88,17 @@ export default function AdminDashboardPage() {
           + Buat Direct Order Klien
         </Link>
       </div>
+
+      {waError && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" /> {waError}
+          </span>
+          <button type="button" onClick={() => setWaError('')}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -186,7 +217,7 @@ export default function AdminDashboardPage() {
                   <button
                     type="button"
                     disabled={sendingWaId === svc.id}
-                    onClick={() => handleQuickWhatsapp(svc.id)}
+                    onClick={() => handleQuickWhatsapp(svc)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
@@ -198,6 +229,61 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* WhatsApp Preview Modal */}
+      {waModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">Pengingat Perpanjangan WhatsApp</h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Klien: <strong>{waModal.service.user?.name}</strong> (+{waModal.service.user?.phone || '-'})
+                </p>
+              </div>
+              <button type="button" onClick={() => setWaModal(null)} className="text-slate-400 hover:text-slate-700">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {waModal.result?.invoice && (
+              <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                Invoice QRIS Perpanjangan:{' '}
+                <strong className="font-mono">{waModal.result.invoice.invoice_number}</strong> •{' '}
+                <strong className="font-mono">{formatRupiah(waModal.result.invoice.total_amount)}</strong>
+              </div>
+            )}
+
+            <textarea
+              readOnly
+              rows={7}
+              value={waModal.result?.text || ''}
+              className="mt-4 w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs text-slate-800"
+            />
+
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={copyWaText}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copiedWa ? 'Pesan Disalin!' : 'Salin Pesan'}
+              </button>
+              <a
+                href={waModal.result?.whatsapp_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Buka WhatsApp Klien
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

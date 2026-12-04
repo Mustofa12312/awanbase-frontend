@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, QrCode, Save, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, Loader2, Mail, QrCode, Save, Send, ShieldAlert } from 'lucide-react'
 import api from '../../lib/api'
 import { getErrorMessage } from '../../lib/format'
 import { useAuth } from '../../context/AuthContext'
 
 export default function AdminSettingsPage() {
-  const { refreshPublicSettings } = useAuth()
+  const { user, refreshPublicSettings } = useAuth()
   const [settings, setSettings] = useState({})
   const [qrisInfo, setQrisInfo] = useState(null)
   const [qrisCheckError, setQrisCheckError] = useState('')
@@ -13,6 +13,10 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
   const [error, setError] = useState('')
+
+  const [testEmailTo, setTestEmailTo] = useState(user?.email || '')
+  const [sendingTestEmail, setSendingTestEmail] = useState(false)
+  const [testEmailStatus, setTestEmailStatus] = useState({ type: '', text: '' })
 
   useEffect(() => {
     api
@@ -52,6 +56,21 @@ export default function AdminSettingsPage() {
       setError(getErrorMessage(err, 'Gagal menyimpan pengaturan.'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true)
+    setTestEmailStatus({ type: '', text: '' })
+    try {
+      const res = await api.post('/admin/settings/test-email', {
+        to: testEmailTo.trim() || undefined,
+      })
+      setTestEmailStatus({ type: 'success', text: res.data.message })
+    } catch (err) {
+      setTestEmailStatus({ type: 'error', text: getErrorMessage(err, 'Gagal mengirim email uji coba.') })
+    } finally {
+      setSendingTestEmail(false)
     }
   }
 
@@ -205,9 +224,13 @@ export default function AdminSettingsPage() {
 
       {/* SMTP Configuration */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="text-base font-bold text-slate-900">Konfigurasi SMTP Email (Notifikasi & Pengingat)</h2>
+        <div className="flex items-center gap-2">
+          <Mail className="h-5 w-5 text-blue-600" />
+          <h2 className="text-base font-bold text-slate-900">Konfigurasi SMTP Email (Notifikasi & Pengingat)</h2>
+        </div>
         <p className="mt-1 text-xs text-slate-500">
-          Kosongkan Host SMTP jika ingin menggunakan konfigurasi default `.env` server.
+          Kosongkan Host SMTP jika ingin menggunakan konfigurasi default `.env` server. Simpan pengaturan terlebih dahulu
+          sebelum menekan tombol uji coba email.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -268,6 +291,37 @@ export default function AdminSettingsPage() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
+        </div>
+
+        {/* Test Email box */}
+        <div className="mt-5 border-t border-slate-200 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="email"
+              value={testEmailTo}
+              onChange={(e) => setTestEmailTo(e.target.value)}
+              placeholder="Email tujuan uji coba..."
+              className="min-w-56 flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+            />
+            <button
+              type="button"
+              disabled={sendingTestEmail}
+              onClick={handleSendTestEmail}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {sendingTestEmail ? 'Mengirim...' : 'Kirim Email Uji Coba'}
+            </button>
+          </div>
+          {testEmailStatus.text && (
+            <p
+              className={`mt-2 text-xs font-semibold ${
+                testEmailStatus.type === 'error' ? 'text-rose-600' : 'text-emerald-700'
+              }`}
+            >
+              {testEmailStatus.text}
+            </p>
+          )}
         </div>
       </div>
     </form>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Loader2, MessageCircle, Plus, UserPlus, XCircle } from 'lucide-react'
+import { AlertCircle, Check, CheckCircle2, Copy, Loader2, MessageCircle, Plus, Search, UserPlus, X, XCircle } from 'lucide-react'
 import api from '../../lib/api'
 import { buildWhatsappUrl, formatDateTime, formatRupiah, getErrorMessage } from '../../lib/format'
 import StatusBadge from '../../components/StatusBadge'
@@ -10,6 +10,10 @@ export default function AdminOrdersPage() {
   const [tlds, setTlds] = useState([])
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [banner, setBanner] = useState({ type: '', text: '' })
 
   const [showBuilder, setShowBuilder] = useState(false)
   const [showNewClient, setShowNewClient] = useState(false)
@@ -35,6 +39,8 @@ export default function AdminOrdersPage() {
     phone: '',
     company_name: '',
   })
+  const [clientModalError, setClientModalError] = useState('')
+  const [savingClient, setSavingClient] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -72,18 +78,36 @@ export default function AdminOrdersPage() {
     loadAll()
   }, [loadAll])
 
+  const selectedTld = tlds.find((t) => Number(t.id) === Number(form.domain_tld_id))
+  const minDomainYears = Number(selectedTld?.min_years || 1)
+  const maxDomainYears = Number(selectedTld?.max_years || 3)
+  const domainYearOptions = Array.from(
+    { length: Math.max(1, maxDomainYears - minDomainYears + 1) },
+    (_, i) => minDomainYears + i
+  )
+
   const handleCreateClient = async (e) => {
     e.preventDefault()
-    setError('')
+    setClientModalError('')
+    setSavingClient(true)
     try {
       const res = await api.post('/admin/clients', clientForm)
       const newClient = res.data.client
+      const tempPw = res.data.temporary_password
       setClients((prev) => [newClient, ...prev])
       setForm((prev) => ({ ...prev, user_id: newClient.id }))
       setShowNewClient(false)
       setClientForm({ name: '', email: '', phone: '', company_name: '' })
+      setBanner({
+        type: 'success',
+        text: tempPw
+          ? `Akun klien ${newClient.name} (${newClient.email}) dibuat. Password sementara: ${tempPw}`
+          : `Akun klien ${newClient.name} berhasil ditambahkan.`,
+      })
     } catch (err) {
-      setError(getErrorMessage(err, 'Gagal menambahkan klien baru.'))
+      setClientModalError(getErrorMessage(err, 'Gagal menambahkan klien baru.'))
+    } finally {
+      setSavingClient(false)
     }
   }
 
@@ -100,7 +124,7 @@ export default function AdminOrdersPage() {
         payload.domain = {
           domain_tld_id: Number(form.domain_tld_id),
           sld: form.sld.trim(),
-          duration_years: Number(form.domain_years),
+          duration_years: Math.min(Math.max(Number(form.domain_years), minDomainYears), maxDomainYears),
         }
       }
       if (form.include_hosting) {
@@ -127,9 +151,10 @@ export default function AdminOrdersPage() {
     if (!window.confirm('Batalkan tagihan ini?')) return
     try {
       await api.post(`/admin/invoices/${invoiceId}/cancel`)
+      setBanner({ type: 'success', text: 'Tagihan dan pesanan berhasil dibatalkan.' })
       await loadAll()
     } catch (err) {
-      alert(getErrorMessage(err))
+      setBanner({ type: 'error', text: getErrorMessage(err) })
     }
   }
 
@@ -147,6 +172,18 @@ export default function AdminOrdersPage() {
     if (!inv?.order?.share_token) return null
     return `${window.location.origin}/pay/${inv.order.share_token}`
   }
+
+  const filteredInvoices = invoices.filter((inv) => {
+    const matchStatus = statusFilter === 'all' || inv.status === statusFilter
+    const q = search.trim().toLowerCase()
+    if (!q) return matchStatus
+    const matchText =
+      inv.invoice_number.toLowerCase().includes(q) ||
+      (inv.user?.name || '').toLowerCase().includes(q) ||
+      (inv.user?.email || '').toLowerCase().includes(q) ||
+      (inv.order?.items || []).some((i) => i.domain_name.toLowerCase().includes(q))
+    return matchStatus && matchText
+  })
 
   return (
     <div className="space-y-6">
@@ -170,6 +207,24 @@ export default function AdminOrdersPage() {
           {showBuilder ? 'Tutup Form' : 'Buat Direct Order'}
         </button>
       </div>
+
+      {banner.text && (
+        <div
+          className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-bold ${
+            banner.type === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === 'error' ? <AlertCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+            {banner.text}
+          </span>
+          <button type="button" onClick={() => setBanner({ type: '', text: '' })}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Created Direct Link Banner */}
       {createdInvoice && (
@@ -237,7 +292,10 @@ export default function AdminOrdersPage() {
             </div>
             <button
               type="button"
-              onClick={() => setShowNewClient(true)}
+              onClick={() => {
+                setClientModalError('')
+                setShowNewClient(true)
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
             >
               <UserPlus className="h-4 w-4" /> + Klien Baru
@@ -282,7 +340,7 @@ export default function AdminOrdersPage() {
                     onChange={(e) => setForm({ ...form, domain_years: Number(e.target.value) })}
                     className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
                   >
-                    {[1, 2, 3].map((yr) => (
+                    {domainYearOptions.map((yr) => (
                       <option key={yr} value={yr}>
                         {yr} Tahun
                       </option>
@@ -350,7 +408,7 @@ export default function AdminOrdersPage() {
               type="text"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Contoh: Pesanan konsultasi WA 3 Des"
+              placeholder="Contoh: Pesanan konsultasi WA"
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
             />
           </div>
@@ -364,6 +422,34 @@ export default function AdminOrdersPage() {
           </button>
         </form>
       )}
+
+      {/* Search & Status filter bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700"
+        >
+          <option value="all">Semua Status ({invoices.length})</option>
+          <option value="pending_payment">Belum Bayar</option>
+          <option value="waiting_verification">Verifikasi</option>
+          <option value="paid">Lunas</option>
+          <option value="rejected">Ditolak</option>
+          <option value="expired">Kedaluwarsa</option>
+          <option value="cancelled">Dibatalkan</option>
+        </select>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari invoice, klien, domain..."
+            className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-xs focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+      </div>
 
       {/* Orders Table */}
       {loading ? (
@@ -385,7 +471,7 @@ export default function AdminOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {invoices.map((inv) => {
+                {filteredInvoices.map((inv) => {
                   const link = shareUrlFor(inv)
                   return (
                     <tr key={inv.id} className="hover:bg-slate-50/70">
@@ -411,7 +497,10 @@ export default function AdminOrdersPage() {
                           {link && (
                             <button
                               type="button"
-                              onClick={() => copyShareUrl(link)}
+                              onClick={() => {
+                                copyShareUrl(link)
+                                setBanner({ type: 'success', text: `Tautan ${inv.invoice_number} disalin: ${link}` })
+                              }}
                               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                             >
                               Salin Link
@@ -442,6 +531,13 @@ export default function AdminOrdersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <h3 className="text-lg font-extrabold text-slate-900">Tambah Akun Klien Baru</h3>
+
+            {clientModalError && (
+              <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                {clientModalError}
+              </div>
+            )}
+
             <form onSubmit={handleCreateClient} className="mt-4 space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Nama Lengkap *</label>
@@ -493,9 +589,10 @@ export default function AdminOrdersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+                  disabled={savingClient}
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
-                  Simpan Klien
+                  {savingClient ? 'Menyimpan...' : 'Simpan Klien'}
                 </button>
               </div>
             </form>
